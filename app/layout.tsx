@@ -1,24 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, Cormorant_Garamond, DM_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
 // Las tres voces del brandbook. DM Sans carga todo lo que se lee y se opera; Cormorant,
 // los titulares y las citas; Cinzel es solo el sello, en mayúscula y espaciado.
-const dmSans = DM_Sans({
-  subsets: ["latin"],
+// Van dentro de la app (archivos variables de Google Fonts, subconjunto latin) y no con
+// next/font/google: el build de Railway dejó de poder bajarlas (2026-11-23, "Cannot read
+// properties of null (reading '1')" en el cargador de next/font).
+const dmSans = localFont({
+  src: "./fonts/dm-sans-latin.woff2",
+  weight: "100 1000",
   variable: "--font-sans",
   display: "swap",
 });
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+const cormorant = localFont({
+  src: "./fonts/cormorant-garamond-latin.woff2",
+  weight: "300 700",
   variable: "--font-display",
   display: "swap",
 });
-const cinzel = Cinzel({
-  subsets: ["latin"],
-  weight: ["400", "600"],
+const cinzel = localFont({
+  src: "./fonts/cinzel-latin.woff2",
+  weight: "400 900",
   variable: "--font-seal",
   display: "swap",
 });
