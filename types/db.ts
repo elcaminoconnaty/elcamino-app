@@ -119,7 +119,7 @@ export type Registration = {
   id: string;
   departure_id: string;
   pilgrim_id: string;
-  status: "pre_inscrito" | "inscrito" | "confirmado" | "viajado" | "cancelado";
+  status: "pre_inscrito" | "inscrito" | "confirmado" | "viajado" | "suspendido" | "cancelado";
   total_eur: number;
   discount_eur: number;
   paid_in_cop_originally: boolean;

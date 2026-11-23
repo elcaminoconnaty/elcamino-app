@@ -20,7 +20,7 @@ export async function pilgrimsOf(supabase: any, departureId: string): Promise<Pi
     .from("registrations")
     .select("id, status, menu_token, menu_submitted_at, pilgrims!inner(id, full_name, sex, is_team, deleted_at, dietary_notes)")
     .eq("departure_id", departureId)
-    .neq("status", "cancelado");
+    .not("status", "in", "(cancelado,suspendido)");
   return (data ?? [])
     .filter((r: any) => r.pilgrims && !r.pilgrims.deleted_at)
     .map((r: any) => ({

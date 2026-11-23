@@ -95,7 +95,7 @@ export async function enviarDocumentoAlGrupo(departureId: string, soloA?: string
       .from("registrations")
       .select("id, status, pilgrims:pilgrim_id ( full_name, email, deleted_at )")
       .eq("departure_id", departureId)
-      .neq("status", "cancelado");
+      .not("status", "in", "(cancelado,suspendido)");
 
     const destinatarios = (inscritos ?? [])
       .map((r: any) => ({ registrationId: r.id, ...r.pilgrims }))

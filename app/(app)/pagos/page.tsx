@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { formatEUR, formatDate, daysUntil, cn } from "@/lib/utils";
 import type { PilgrimBalance, UpcomingInstallment } from "@/types/db";
+import { inscripcionInactiva } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function PagosPage({ searchParams }: { searchParams: { filt
   ]);
 
   // Las inscripciones canceladas (retirados) no deben aparecer como deuda pendiente.
-  const balances = ((balancesData as PilgrimBalance[]) ?? []).filter((b) => b.status !== "cancelado");
+  const balances = ((balancesData as PilgrimBalance[]) ?? []).filter((b) => !inscripcionInactiva(b.status));
   const upcoming = (upcomingData as UpcomingInstallment[]) ?? [];
 
   // Agrupar cuotas pendientes/vencidas por inscripción (ya vienen ordenadas por due_date asc)

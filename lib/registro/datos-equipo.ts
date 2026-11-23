@@ -107,7 +107,7 @@ function aFila(r: any, dep: { start_date: string | null; end_date: string | null
 export async function registroDelCamino(departureId: string, supabase: any = createClient()): Promise<RegistroDelCamino | null> {
   const { data: dep } = await supabase.from("departures").select("id, name, start_date, end_date").eq("id", departureId).maybeSingle();
   if (!dep) return null;
-  const { data: regs } = await supabase.from("registrations").select(SELECT).eq("departure_id", departureId).neq("status", "cancelado");
+  const { data: regs } = await supabase.from("registrations").select(SELECT).eq("departure_id", departureId).not("status", "in", "(cancelado,suspendido)");
   const filas = (regs ?? [])
     .filter((r: any) => r.pilgrims && !r.pilgrims.deleted_at)
     .map((r: any): FilaRegistro => aFila(r, dep))

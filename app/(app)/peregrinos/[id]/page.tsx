@@ -11,6 +11,7 @@ import { NewPenaltyDialog } from "@/components/pilgrims/new-penalty-dialog";
 import { EditPilgrimDialog } from "@/components/pilgrims/edit-pilgrim-form";
 import { DeletePilgrimDialog } from "@/components/pilgrims/delete-pilgrim-dialog";
 import { EditRegistrationDialog } from "@/components/pilgrims/edit-registration-dialog";
+import { SuspenderInscripcion } from "@/components/pilgrims/suspender-inscripcion";
 import { EditPaymentDialog } from "@/components/pilgrims/edit-payment-dialog";
 import { PaymentPlanCard } from "@/components/pilgrims/payment-plan-card";
 import { PassportUpload } from "@/components/pilgrims/passport-upload";
@@ -30,6 +31,7 @@ import { FileText, Download, Mail, Phone, MapPin, Heart, AlertCircle } from "luc
 import { rutaCamino, rutaPeregrinosDeCamino } from "@/lib/rutas";
 import { baseUrl } from "@/lib/url";
 import { nombreDePila } from "@/lib/passport/nombres";
+import { inscripcionInactiva } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -287,7 +289,7 @@ export default async function PilgrimDetailPage({
                       </CardTitle>
                       <CardDescription>Sale el {formatDate(r.start_date)}</CardDescription>
                     </div>
-                    <Badge variant="muted" className="self-start">{r.status}</Badge>
+                    <Badge variant={r.status === "suspendido" ? "warning" : "muted"} className="self-start">{r.status}</Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] text-sm">
@@ -382,7 +384,8 @@ export default async function PilgrimDetailPage({
                     <div className="mt-3">
                       <PaymentPlanCard registrationId={r.registration_id} totalEur={r.net_total_eur} departureStartDate={r.start_date} cuotas={cuotasByReg.get(r.registration_id) ?? []} />
                     </div>
-                    <div className="mt-3 border-t pt-3">
+                    <div className="mt-3 border-t pt-3 flex flex-wrap gap-2">
+                      <SuspenderInscripcion registrationId={r.registration_id} status={r.status} />
                       <EditRegistrationDialog
                         registration={{
                           registration_id: r.registration_id,
@@ -507,8 +510,8 @@ export default async function PilgrimDetailPage({
           </Card>
         </div>
         <PaymentSummary
-          payments={pagos.filter((p: any) => settlementByReg.get(p.registration_id)?.status !== "cancelado")}
-          liquidacion={((settlementRows as PilgrimSettlement[]) ?? []).filter((r) => r.status !== "cancelado")}
+          payments={pagos.filter((p: any) => !inscripcionInactiva(settlementByReg.get(p.registration_id)?.status))}
+          liquidacion={((settlementRows as PilgrimSettlement[]) ?? []).filter((r) => !inscripcionInactiva(r.status))}
         />
       </section>
     </div>

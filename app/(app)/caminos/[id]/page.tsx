@@ -79,7 +79,7 @@ export default async function DepartureDetailPage({
       .from("registrations")
       .select("referred_by, status, pilgrims(is_team)")
       .eq("departure_id", params.id)
-      .neq("status", "cancelado");
+      .not("status", "in", "(cancelado,suspendido)");
     for (const r of (regs ?? []) as any[]) {
       if (r.pilgrims?.is_team) continue;
       if (r.referred_by === "ecn") origen.ecn++;

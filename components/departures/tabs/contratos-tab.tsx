@@ -8,6 +8,7 @@ import { revisarContrato } from "@/lib/actions/contracts";
 import type { RevisionContrato } from "@/lib/contracts/datos";
 import { EnvioMasivoContratos } from "@/components/contracts/envio-masivo";
 import { baseUrl } from "@/lib/url";
+import { inscripcionInactiva } from "@/lib/constants";
 
 /**
  * Los contratos de un camino, todos en una pantalla.
@@ -31,7 +32,7 @@ export async function ContratosTab({ departureId }: { departureId: string }) {
 
   const inscripciones = (regs ?? [])
     .filter((r: any) => r.pilgrims && !r.pilgrims.is_team && !r.pilgrims.deleted_at)
-    .filter((r: any) => r.status !== "cancelado")
+    .filter((r: any) => !inscripcionInactiva(r.status))
     .sort((a: any, b: any) => String(a.pilgrims.full_name).localeCompare(String(b.pilgrims.full_name), "es"));
 
   const regIds = inscripciones.map((r: any) => r.id);

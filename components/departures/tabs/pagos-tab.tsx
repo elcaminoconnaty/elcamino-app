@@ -11,6 +11,7 @@ import { NewPaymentDialog } from "@/components/pilgrims/new-payment-dialog";
 import { RegisterReservationPayment } from "@/components/departures/register-reservation-payment";
 import { EditBudgetItemDialog } from "@/components/departures/edit-budget-item-dialog";
 import { TrendingUp, TrendingDown, FileText, Download } from "lucide-react";
+import { inscripcionInactiva } from "@/lib/constants";
 
 export async function PagosTab({ departureId }: { departureId: string }) {
   const supabase = createClient();
@@ -32,7 +33,7 @@ export async function PagosTab({ departureId }: { departureId: string }) {
     supabase.from("providers").select("id, name, type").eq("active", true).order("name"),
   ]);
 
-  const activos = (pilgrims ?? []).filter((r: any) => r.status !== "cancelado");
+  const activos = (pilgrims ?? []).filter((r: any) => !inscripcionInactiva(r.status));
   const esperado = Number((finance as any)?.expected_revenue_eur ?? 0);
   const cobrado = Number((finance as any)?.collected_revenue_eur ?? 0);
   // Lo que falta cobrar es siempre pending_settled_eur: con tasa de cierre es la liquidación

@@ -10,8 +10,10 @@ columnas va más abajo, en "Esquema"; acá está lo que NO se deduce de los nomb
   `amount` en su moneda, `trm_eur_cop` (la tasa del día) y `amount_eur`.
 - **Quién cuenta como peregrino:** `pilgrims.deleted_at is null`, `pilgrims.is_team = false`
   (Naty, Nico y el equipo van inscritos pero no pagan ni firman) y
-  `registrations.status <> 'cancelado'`. Los estados de inscripción son `inscrito`,
-  `confirmado` y `cancelado`.
+  `registrations.status not in ('cancelado', 'suspendido')`. Los estados de inscripción son
+  `pre_inscrito`, `inscrito`, `confirmado`, `viajado`, `suspendido` y `cancelado`. Un
+  `suspendido` está en pausa (sigue en el camino con sus abonos, pero fuera de las cuentas
+  hasta que se decida qué hacer); si preguntan por suspendidos, búscalos aparte.
 - Una persona (`pilgrims`) se inscribe a un camino (`departures`) con una `registrations`.
   Casi todo cuelga de `registration_id`.
 - **Caminos** (`departures`): `name` dice el mes y año ("Camino Francés — Abril 2027"). Para
@@ -66,7 +68,7 @@ plataforma en todas partes:
     select * from contracts c where c.registration_id = r.id and c.status <> 'anulado'
     order by c.version desc limit 1
   ) c on true
-  where d.name ilike '%abril%' and r.status <> 'cancelado'
+  where d.name ilike '%abril%' and r.status not in ('cancelado', 'suspendido')
     and p.deleted_at is null and not p.is_team
     and coalesce(c.status, '') <> 'firmado'
   order by p.full_name

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { tokenPlausible } from "@/lib/menus/por-token";
 import { destinatarioDe } from "@/lib/bienvenida/datos";
 import { urlFirmada } from "@/lib/videos/almacen";
+import { inscripcionInactiva } from "@/lib/constants";
 
 /**
  * El video personal de un peregrino por su enlace (/video/<token>). Sin sesión: lo autoriza
@@ -31,7 +32,7 @@ async function filaPorToken(token: string) {
     .maybeSingle();
   const r = (v as any)?.registrations;
   const p = r?.pilgrims;
-  if (!v || !r || r.status === "cancelado" || !p || p.deleted_at) return null;
+  if (!v || !r || inscripcionInactiva(r.status) || !p || p.deleted_at) return null;
   return { v, r, p };
 }
 

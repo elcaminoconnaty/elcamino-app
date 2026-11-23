@@ -11,6 +11,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { formatDate } from "@/lib/utils";
 import { menuFromRows, requiredCoursesFor, menuNeedsChoice, type MenuCourse } from "@/lib/data/menus";
+import { inscripcionInactiva } from "@/lib/constants";
 
 /** Rechaza tokens cortos antes de tocar la base, para no dar pistas por tiempo de respuesta. */
 export function tokenPlausible(token: string | undefined | null): token is string {
@@ -151,7 +152,7 @@ export async function menuPorAcceso(acceso: Acceso): Promise<MenuParaElegir | nu
   const supabase = createAdminClient();
   const reg = await inscripcionPorAcceso(supabase, acceso);
   if (!reg) return null;
-  if (reg.status === "cancelado") return { estado: "inactivo", nombre: reg.nombre, camino: reg.camino, cenas: [], enviadoEl: null };
+  if (inscripcionInactiva(reg.status)) return { estado: "inactivo", nombre: reg.nombre, camino: reg.camino, cenas: [], enviadoEl: null };
   return { estado: "activo", nombre: reg.nombre, camino: reg.camino, cenas: await cenasDe(supabase, reg), enviadoEl: reg.enviadoEl };
 }
 
@@ -183,7 +184,7 @@ export async function listaPorTokenDeCamino(token: string): Promise<ListaDelCami
       .from("registrations")
       .select("id, pilgrim_id, status, menu_submitted_at, pilgrims!inner(full_name, deleted_at)")
       .eq("departure_id", camino.id)
-      .neq("status", "cancelado"),
+      .not("status", "in", "(cancelado,suspendido)"),
     supabase.from("v_dinner_reservations").select("reservation_id").eq("departure_id", camino.id),
   ]);
   const gente = (regs ?? []).filter((r: any) => r.pilgrims && !r.pilgrims.deleted_at);
@@ -259,7 +260,7 @@ export async function guardarEleccionPorAcceso(args: Acceso & {
   const supabase = createAdminClient();
   const reg = await inscripcionPorAcceso(supabase, args);
   if (!reg) return { ok: false, error: "Enlace no válido." };
-  if (reg.status === "cancelado") return { ok: false, error: "Esta inscripción ya no está activa." };
+  if (inscripcionInactiva(reg.status)) return { ok: false, error: "Esta inscripción ya no está activa." };
   if (!(await cenaDelCamino(supabase, reg, args.reservationId))) return { ok: false, error: "Esa cena no es de tu camino." };
 
   const { data: course } = await supabase
@@ -323,7 +324,7 @@ export async function marcarNoCenaPorAcceso(args: Acceso & { reservationId: stri
   const supabase = createAdminClient();
   const reg = await inscripcionPorAcceso(supabase, args);
   if (!reg) return { ok: false, error: "Enlace no válido." };
-  if (reg.status === "cancelado") return { ok: false, error: "Esta inscripción ya no está activa." };
+  if (inscripcionInactiva(reg.status)) return { ok: false, error: "Esta inscripción ya no está activa." };
   if (!(await cenaDelCamino(supabase, reg, args.reservationId))) return { ok: false, error: "Esa cena no es de tu camino." };
 
   if (args.noCena) {
@@ -350,7 +351,7 @@ export async function enviarEleccionesPorAcceso(acceso: Acceso): Promise<Resulta
   const supabase = createAdminClient();
   const reg = await inscripcionPorAcceso(supabase, acceso);
   if (!reg) return { ok: false, error: "Enlace no válido." };
-  if (reg.status === "cancelado") return { ok: false, error: "Esta inscripción ya no está activa." };
+  if (inscripcionInactiva(reg.status)) return { ok: false, error: "Esta inscripción ya no está activa." };
   const { error } = await supabase.from("registrations").update({ menu_submitted_at: new Date().toISOString() }).eq("id", reg.id);
   if (error) return { ok: false, error: "No se pudo enviar. Vuelve a intentar." };
   revalidatePath(`/caminos/${reg.departure_id}`);

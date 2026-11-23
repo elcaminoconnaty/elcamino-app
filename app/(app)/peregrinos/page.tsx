@@ -50,6 +50,7 @@ export default async function PilgrimsListPage() {
     let enAlguno = false;
     for (const r of registrations ?? []) {
       const d = r.departures;
+      // El suspendido sigue en su camino (con su estado a la vista); el cancelado ya no.
       if (!d || r.status === "cancelado" || d.status === "cancelled") continue;
       enAlguno = true;
       const g: Grupo = grupos.get(d.id) ?? { id: d.id, name: d.name, start_date: d.start_date, end_date: d.end_date, status: d.status, peregrinos: [] };

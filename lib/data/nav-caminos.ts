@@ -72,7 +72,7 @@ export async function navCaminos(supabase: any): Promise<NavCamino[]> {
     supabase
       .from("registrations")
       .select("departure_id, pilgrims!inner(id, full_name, deleted_at)")
-      .neq("status", "cancelado"),
+      .not("status", "in", "(cancelado,suspendido)"),
   ]);
 
   const porCamino = new Map<string, NavPeregrino[]>();

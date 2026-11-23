@@ -20,7 +20,9 @@ export function SettlementCard({ settlement: s }: { settlement: PilgrimSettlemen
   const penalidad = Number(s.penalidad_eur ?? 0);
   // Una inscripción cancelada no se liquida: sus abonos se retienen o se
   // reembolsan por el flujo de eliminación, no por la tasa de cierre.
-  const cancelada = s.status === "cancelado";
+  // Lo mismo una suspendida: queda en pausa, fuera de las cuentas, hasta que se decida.
+  const suspendida = s.status === "suspendido";
+  const cancelada = s.status === "cancelado" || suspendida;
 
   if (cancelada) {
     return (
@@ -30,11 +32,13 @@ export function SettlementCard({ settlement: s }: { settlement: PilgrimSettlemen
             <CardTitle className="text-base flex items-center gap-1.5">
               <Scale className="h-4 w-4 text-muted-foreground" /> Liquidación final
             </CardTitle>
-            <Badge variant="muted">inscripción cancelada</Badge>
+            <Badge variant="muted">{suspendida ? "inscripción suspendida" : "inscripción cancelada"}</Badge>
           </div>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          Esta inscripción está cancelada, así que no entra en la liquidación de la salida. Tiene{" "}
+          {suspendida
+            ? "Esta inscripción está suspendida: no entra en la liquidación ni en la rentabilidad del camino hasta que se reactive. Tiene "
+            : "Esta inscripción está cancelada, así que no entra en la liquidación de la salida. Tiene "}
           {formatEUR(s.paid_eur_historico)} en abonos registrados.
         </CardContent>
       </Card>

@@ -24,7 +24,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       .from("registrations")
       .select("status, notes, pilgrims!inner(*)")
       .eq("departure_id", params.id)
-      .neq("status", "cancelado"),
+      .not("status", "in", "(cancelado,suspendido)"),
   ]);
 
   if (!departure) return NextResponse.json({ error: "Camino no encontrado" }, { status: 404 });

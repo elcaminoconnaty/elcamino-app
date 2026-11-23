@@ -18,7 +18,7 @@ export async function VideosTab({ departureId }: { departureId: string }) {
     .from("registrations")
     .select("id, status, pilgrim_id, pilgrims:pilgrim_id(full_name, nickname, sex, phone, is_team, deleted_at)")
     .eq("departure_id", departureId)
-    .neq("status", "cancelado");
+    .not("status", "in", "(cancelado,suspendido)");
   const inscritos = (regs ?? []).filter((r: any) => r.pilgrims && !r.pilgrims.is_team && !r.pilgrims.deleted_at);
   const { data: videos } = inscritos.length
     ? await supabase

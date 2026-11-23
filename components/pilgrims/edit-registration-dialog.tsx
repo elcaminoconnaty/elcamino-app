@@ -14,7 +14,7 @@ import { exigir } from "@/lib/resultado";
 
 type DepartureOption = { id: string; name: string; start_date: string | null; status: string };
 
-const ESTADOS = ["pre_inscrito", "inscrito", "confirmado", "viajado", "cancelado"];
+const ESTADOS = ["pre_inscrito", "inscrito", "confirmado", "viajado", "suspendido", "cancelado"];
 
 export function EditRegistrationDialog({
   registration,
@@ -129,6 +129,12 @@ export function EditRegistrationDialog({
               <option key={s} value={s}>{s.replace("_", "-")}</option>
             ))}
           </select>
+          {status === "suspendido" && (
+            <p className="text-xs text-muted-foreground">
+              Suspendido: sigue en el camino con sus abonos, pero sale de las cuentas (pagantes, ingreso esperado,
+              rentabilidad, rooming y menús) hasta que se reactive.
+            </p>
+          )}
         </div>
 
         <label className="flex items-center gap-2 text-sm">

@@ -13,6 +13,7 @@ import {
 } from "@/lib/data/menus";
 import type { MealChoice } from "@/types/db";
 import { baseUrl } from "@/lib/url";
+import { inscripcionInactiva } from "@/lib/constants";
 
 export type { MenuInput, ChoiceInput };
 
@@ -309,7 +310,7 @@ export async function obtenerEnlaceMenu(registrationId: string): Promise<Resulta
   const { data: reg, error } = await supabase.from("registrations").select("id, menu_token, status").eq("id", registrationId).maybeSingle();
   if (error) return { ok: false, error: error.message };
   if (!reg) return { ok: false, error: "No encontré la inscripción." };
-  if (reg.status === "cancelado") return { ok: false, error: "La inscripción está cancelada." };
+  if (inscripcionInactiva(reg.status)) return { ok: false, error: "La inscripción no está activa (cancelada o suspendida)." };
   let token = reg.menu_token as string | null;
   if (!token) {
     token = crypto.randomBytes(32).toString("hex");

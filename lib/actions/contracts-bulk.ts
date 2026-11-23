@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { generarContrato, enviarContratoAFirmar, revisarContrato } from "@/lib/actions/contracts";
 import { problemaDeConfiguracion } from "@/lib/email/send";
 import { exigir, intentar } from "@/lib/resultado";
+import { inscripcionInactiva } from "@/lib/constants";
 
 /**
  * Emitir y mandar a firmar los contratos de un camino, de una sola pasada.
@@ -53,7 +54,7 @@ async function inscripcionesDelCamino(supabase: any, departureId: string) {
 
   return (data ?? [])
     .filter((r: any) => r.pilgrims && !r.pilgrims.is_team && !r.pilgrims.deleted_at)
-    .filter((r: any) => r.status !== "cancelado")
+    .filter((r: any) => !inscripcionInactiva(r.status))
     .sort((a: any, b: any) =>
       String(a.pilgrims.full_name).localeCompare(String(b.pilgrims.full_name), "es")
     );

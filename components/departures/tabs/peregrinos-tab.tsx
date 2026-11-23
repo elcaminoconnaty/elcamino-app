@@ -15,6 +15,7 @@ import { formatDate } from "@/lib/utils";
 import { compararNombres } from "@/lib/passport/nombres";
 import { configAlianza } from "@/lib/finance";
 import { OrigenInscritoSelect } from "@/components/departures/origen-inscrito-select";
+import { inscripcionInactiva } from "@/lib/constants";
 
 export async function PeregrinosTab({ departureId }: { departureId: string }) {
   const supabase = createClient();
@@ -46,7 +47,8 @@ export async function PeregrinosTab({ departureId }: { departureId: string }) {
 
   // Alfabético en español, igual que la lista general y el menú lateral.
   const porNombre = (a: any, b: any) => compararNombres(a.pilgrim_name, b.pilgrim_name);
-  const activos = (rows ?? []).filter((r: any) => r.status !== "cancelado").sort(porNombre);
+  const activos = (rows ?? []).filter((r: any) => !inscripcionInactiva(r.status)).sort(porNombre);
+  const suspendidos = (rows ?? []).filter((r: any) => r.status === "suspendido").sort(porNombre);
   const retirados = (rows ?? []).filter((r: any) => r.status === "cancelado").sort(porNombre);
   // Con tasa de cierre fijada, el saldo que manda es el liquidado; si no, el histórico.
   const hayCierre = activos.some((r: any) => r.settlement_trm != null);
@@ -135,6 +137,26 @@ export async function PeregrinosTab({ departureId }: { departureId: string }) {
           )}
         </CardContent>
       </Card>
+
+      {suspendidos.length > 0 && (
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-sm font-medium mb-2">Suspendidos (en pausa, fuera de las cuentas)</div>
+            <div className="space-y-1">
+              {suspendidos.map((r: any) => (
+                <div key={r.registration_id} className="flex justify-between gap-2 text-sm">
+                  <Link href={rutaPeregrino(r.pilgrim_id, departureId)} className="hover:underline">{r.pilgrim_name}</Link>
+                  <span className="text-muted-foreground">abonó {formatEUR(r.paid_eur)} de {formatEUR(r.net_total_eur)}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              No cuentan como pagantes ni suman al ingreso esperado, a la rentabilidad, al rooming ni a los menús. Lo que
+              abonaron sigue en la caja. Se reactivan desde su ficha (botón Reactivar).
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {retirados.length > 0 && (
         <Card>

@@ -95,8 +95,21 @@ export const REGISTRATION_STATUSES = [
   { value: "inscrito", label: "Inscrito" },
   { value: "confirmado", label: "Confirmado" },
   { value: "viajado", label: "Viajado" },
+  { value: "suspendido", label: "Suspendido" },
   { value: "cancelado", label: "Cancelado" },
 ];
+
+/**
+ * Inscripciones que no cuentan: ni pagantes, ni ingreso esperado, ni costo, ni rooming/menús.
+ * "suspendido" = en pausa, se decide después (sigue en el camino y se puede reactivar);
+ * "cancelado" = retirado. Las vistas de la base usan la misma regla.
+ */
+export const INSCRIPCIONES_INACTIVAS = ["cancelado", "suspendido"] as const;
+/** Para PostgREST: `.not("status", "in", FILTRO_INSCRIPCIONES_INACTIVAS)`. */
+export const FILTRO_INSCRIPCIONES_INACTIVAS = "(cancelado,suspendido)";
+export function inscripcionInactiva(status: string | null | undefined): boolean {
+  return status === "cancelado" || status === "suspendido";
+}
 
 export const EXPENSE_KINDS = [
   { value: "operativo", label: "Operativo" },

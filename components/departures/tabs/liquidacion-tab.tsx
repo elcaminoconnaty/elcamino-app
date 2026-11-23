@@ -28,7 +28,7 @@ export async function LiquidacionTab({ departureId }: { departureId: string }) {
       .from("v_pilgrim_settlement")
       .select("*")
       .eq("departure_id", departureId)
-      .neq("status", "cancelado")
+      .not("status", "in", "(cancelado,suspendido)")
       .order("pilgrim_name"),
   ]);
 

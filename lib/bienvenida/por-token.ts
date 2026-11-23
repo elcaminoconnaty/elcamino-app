@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tokenPlausible } from "@/lib/menus/por-token";
 import { destinatarioDe, type Destinatario } from "@/lib/bienvenida/datos";
+import { inscripcionInactiva } from "@/lib/constants";
 
 /**
  * La carta por el enlace personal del peregrino (el mismo token del formulario). Sin sesión:
@@ -17,7 +18,7 @@ export async function cartaPorToken(token: string): Promise<CartaPublica | null>
     .eq("form_token", token)
     .maybeSingle();
   const p = (r as any)?.pilgrims;
-  if (!r || r.status === "cancelado" || !p || p.deleted_at) return null;
+  if (!r || inscripcionInactiva(r.status) || !p || p.deleted_at) return null;
   return {
     destinatario: destinatarioDe(p),
     camino: (r as any).departures?.name ?? "",

@@ -18,6 +18,7 @@ import { revisarMrz, type Aviso } from "@/lib/passport/verificar";
 import { TALLAS_CAMISETA, TALLAS_SANDALIA } from "@/lib/registro/textos";
 import { normalizarCelular } from "@/lib/telefono";
 import { nombreDePila } from "@/lib/passport/nombres";
+import { inscripcionInactiva } from "@/lib/constants";
 
 /** Lo que el formulario sabe de la persona antes de que escriba. */
 export type FichaParaFormulario = {
@@ -117,7 +118,7 @@ function armarFicha(a: Acceso): FichaParaFormulario {
   const p = a.reg.pilgrims;
   const ocr = (p.passport_ocr ?? null) as { passport_number?: string | null } | null;
   return {
-    estado: a.reg.status === "cancelado" ? "inactivo" : "activo",
+    estado: inscripcionInactiva(a.reg.status) ? "inactivo" : "activo",
     nombre: p.full_name,
     saludo: saludoDe(p),
     sexo: p.sex === "F" || p.sex === "M" ? p.sex : null,
@@ -200,7 +201,7 @@ export async function buscarPorNombre(
     .from("registrations")
     .select("id, form_token, registration_form_submitted_at, pilgrims!inner(full_name, nickname, deleted_at)")
     .eq("departure_id", camino.id)
-    .neq("status", "cancelado");
+    .not("status", "in", "(cancelado,suspendido)");
   const hits = (regs ?? []).filter((r: any) => {
     if (!r.pilgrims || r.pilgrims.deleted_at) return false;
     const guardado = palabrasDeNombre(r.pilgrims.full_name ?? "");
@@ -222,7 +223,7 @@ export async function urlSubidaPasaporte(token: string, registrationId: string, 
   const supabase = createAdminClient();
   const a = await acceso(supabase, token, registrationId);
   if (!a) return { ok: false, error: "Enlace no válido." };
-  if (a.reg.status === "cancelado") return { ok: false, error: "Esta inscripción ya no está activa." };
+  if (inscripcionInactiva(a.reg.status)) return { ok: false, error: "Esta inscripción ya no está activa." };
   const bloqueo = bloqueadoPorGrupo(a);
   if (bloqueo) return { ok: false, error: bloqueo };
   const ext = (filename.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
@@ -249,7 +250,7 @@ export async function leerPasaporte(token: string, registrationId: string, path:
   const supabase = createAdminClient();
   const a = await acceso(supabase, token, registrationId);
   if (!a) return { ok: false, error: "Enlace no válido." };
-  if (a.reg.status === "cancelado") return { ok: false, error: "Esta inscripción ya no está activa." };
+  if (inscripcionInactiva(a.reg.status)) return { ok: false, error: "Esta inscripción ya no está activa." };
   const bloqueo = bloqueadoPorGrupo(a);
   if (bloqueo) return { ok: false, error: bloqueo };
   if (!path.startsWith(`${a.reg.pilgrim_id}/`)) return { ok: false, error: "Ese archivo no es tuyo." };
@@ -319,7 +320,7 @@ export async function enviarFormulario(token: string, registrationId: string, d:
   const supabase = createAdminClient();
   const a = await acceso(supabase, token, registrationId);
   if (!a) return { ok: false, error: "Enlace no válido." };
-  if (a.reg.status === "cancelado") return { ok: false, error: "Esta inscripción ya no está activa." };
+  if (inscripcionInactiva(a.reg.status)) return { ok: false, error: "Esta inscripción ya no está activa." };
   const bloqueo = bloqueadoPorGrupo(a);
   if (bloqueo) return { ok: false, error: bloqueo };
   const problema = validar(d);
