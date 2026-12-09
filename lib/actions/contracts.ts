@@ -214,6 +214,42 @@ export async function generarContrato(
  * enlace de firma es el real, así que quien reciba la prueba podría firmar; por eso solo
  * se usa con un correo propio.
  */
+/**
+ * Deja el contrato como enviado: renueva la vigencia del enlace y registra la firma de Naty.
+ * Lo usan el correo, WhatsApp y el enlace copiado: los tres le entregan al peregrino el mismo
+ * enlace, así que los tres cuentan igual.
+ */
+async function marcarComoEnviado(supabase: ReturnType<typeof createClient>, contractId: string, queSalio: string) {
+  // Renovamos la vigencia del enlace: el del último envío siempre tiene que funcionar.
+  const enviadoEn = new Date().toISOString();
+  const { error: errEstado } = await supabase
+    .from("contracts")
+    .update({
+      status: "enviado",
+      sent_at: enviadoEn,
+      token_expires_at: new Date(Date.now() + TOKEN_VIGENCIA_DIAS * 864e5).toISOString(),
+      reminder_count: 0,
+    })
+    .eq("id", contractId);
+  if (errEstado) {
+    await anotar(contractId, "enviado", { detail: { error: errEstado.message } });
+    throw new Error(`${queSalio}, pero no pude marcar el contrato como enviado: ${errEstado.message}`);
+  }
+
+  // Naty firma en este momento: el envío al peregrino es su acto de firma, con su trazo
+  // guardado ya estampado en el PDF. Así lo dice el Informe de Firmas. Un reenvío no la
+  // mueve: la firma es la del primer envío.
+  const { error: errFirmaCamino } = await supabase
+    .from("contract_signers")
+    .update({ signed_at: enviadoEn, auth_method: "sesion_plataforma" })
+    .eq("contract_id", contractId)
+    .eq("role", "camino")
+    .is("signed_at", null);
+  if (errFirmaCamino) {
+    throw new Error(`${queSalio}, pero no quedó registrada la firma de la organizadora: ${errFirmaCamino.message}`);
+  }
+}
+
 export async function enviarContratoAFirmar(
   contractId: string,
   pilgrimId: string,
@@ -272,38 +308,56 @@ export async function enviarContratoAFirmar(
       return { ok: true as const, prueba: pruebaEmail };
     }
 
-    // Renovamos la vigencia del enlace: el del último correo siempre tiene que funcionar.
-    const enviadoEn = new Date().toISOString();
-    const { error: errEstado } = await supabase
-      .from("contracts")
-      .update({
-        status: "enviado",
-        sent_at: enviadoEn,
-        token_expires_at: new Date(Date.now() + TOKEN_VIGENCIA_DIAS * 864e5).toISOString(),
-        reminder_count: 0,
-      })
-      .eq("id", contractId);
-    if (errEstado) {
-      await anotar(contractId, "enviado", { detail: { to: s.viajero_email, messageId: r.messageId, error: errEstado.message } });
-      throw new Error(`El correo salió, pero no pude marcar el contrato como enviado: ${errEstado.message}`);
-    }
-
-    // Naty firma en este momento: el envío al peregrino es su acto de firma, con su trazo
-    // guardado ya estampado en el PDF. Así lo dice el Informe de Firmas. Un reenvío no la
-    // mueve: la firma es la del primer envío.
-    const { error: errFirmaCamino } = await supabase
-      .from("contract_signers")
-      .update({ signed_at: enviadoEn, auth_method: "sesion_plataforma" })
-      .eq("contract_id", contractId)
-      .eq("role", "camino")
-      .is("signed_at", null);
-    if (errFirmaCamino) {
-      throw new Error(`El correo salió, pero no quedó registrada la firma de la organizadora: ${errFirmaCamino.message}`);
-    }
+    await marcarComoEnviado(supabase, contractId, "El correo salió");
 
     await anotar(contractId, "enviado", { detail: { to: s.viajero_email, messageId: r.messageId } });
     revalidarContrato(pilgrimId);
     return { ok: true as const };
+  });
+}
+
+/**
+ * El enlace de firma para mandarlo por WhatsApp o pegarlo donde sea, sin correo de por medio.
+ *
+ * Deja el contrato como enviado igual que el correo: el enlace es el mismo y no hay forma de
+ * saber si Naty lo mandó o no después de copiarlo. Si se arrepiente, el contrato sigue
+ * pudiéndose anular. El código de firma sigue llegando al correo del peregrino.
+ */
+export async function compartirContratoParaFirmar(
+  contractId: string,
+  pilgrimId: string,
+  canal: "whatsapp" | "enlace"
+) {
+  return intentar(async () => {
+    const supabase = createClient();
+    const { data: c, error } = await supabase
+      .from("contracts")
+      .select(
+        `id, status, access_token, snapshot,
+         registrations:registration_id ( departures:departure_id ( name ), pilgrims:pilgrim_id ( full_name, phone ) )`
+      )
+      .eq("id", contractId)
+      .single();
+    if (error || !c) throw new Error(error?.message ?? "No encontré el contrato.");
+    if (c.status === "firmado") throw new Error("Este contrato ya está firmado.");
+    if (c.status === "anulado") throw new Error("Este contrato está anulado.");
+
+    const s = c.snapshot as DatosContrato;
+    const reg = c.registrations as any;
+    const url = `${baseUrl()}/firmar/${c.access_token}`;
+
+    await marcarComoEnviado(supabase, contractId, "El enlace está listo");
+    await anotar(contractId, "enviado", { detail: { canal } });
+    revalidarContrato(pilgrimId);
+
+    return {
+      ok: true as const,
+      url,
+      nombre: String(s.viajero_nombre ?? reg?.pilgrims?.full_name ?? "").split(" ")[0],
+      camino: reg?.departures?.name ?? "tu Camino",
+      email: s.viajero_email ?? null,
+      telefono: (reg?.pilgrims?.phone as string | null) ?? null,
+    };
   });
 }
 

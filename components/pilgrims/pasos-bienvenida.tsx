@@ -9,6 +9,7 @@ import { obtenerEnlacesPersonales, marcarPasoEnviado } from "@/lib/actions/regis
 import type { Aviso } from "@/lib/passport/verificar";
 import { Paso, type EstadoPaso } from "@/components/pilgrims/paso";
 import { numeroWhatsApp } from "@/lib/telefono";
+import { copiarTexto } from "@/lib/portapapeles";
 
 /**
  * Los pasos 2 y 3 del paso a paso de cada inscripción (el 1 es el contrato):
@@ -51,18 +52,6 @@ export { numeroWhatsApp };
 /** Sin número usable, WhatsApp abre el selector de chats y el mensaje va igual. */
 function enlaceWhatsApp(numero: string | null, texto: string) {
   return `https://wa.me/${numero ?? ""}?text=${encodeURIComponent(texto)}`;
-}
-
-/**
- * Copiar después de una acción de servidor: Safari rechaza `writeText` si ya no está "en el
- * clic". Con un `ClipboardItem` que recibe la promesa, el permiso se toma en el clic.
- */
-async function copiarTexto(texto: Promise<string>) {
-  if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-    await navigator.clipboard.write([new ClipboardItem({ "text/plain": texto.then((t) => new Blob([t], { type: "text/plain" })) })]);
-  } else {
-    await navigator.clipboard.writeText(await texto);
-  }
 }
 
 export function PasosBienvenida({ datos }: { datos: DatosPasos }) {

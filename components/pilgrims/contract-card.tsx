@@ -1,14 +1,31 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { FileSignature, Send, ShieldCheck, FileText, RotateCcw, AlertTriangle } from "lucide-react";
+import { FileSignature, Send, ShieldCheck, FileText, RotateCcw, AlertTriangle, MessageCircle, Copy } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/toaster";
 import {
-  anularContrato, enviarContratoAFirmar, generarContrato, verificarIntegridad,
+  anularContrato, compartirContratoParaFirmar, enviarContratoAFirmar, generarContrato, verificarIntegridad,
 } from "@/lib/actions/contracts";
 import { exigir, type Resultado } from "@/lib/resultado";
+import { numeroWhatsApp } from "@/lib/telefono";
+import { copiarTexto } from "@/lib/portapapeles";
+
+/** El mensaje que acompaña el enlace de firma por WhatsApp. El código llega al correo. */
+function mensajeContrato(d: { nombre: string; camino: string; url: string; email: string | null }) {
+  return [
+    `Hola ${d.nombre} 💛`,
+    "",
+    `Te compartimos tu contrato de ${d.camino} para que lo leas con calma y lo firmes desde aquí:`,
+    d.url,
+    "",
+    `Al firmar te llega un código de verificación a tu correo${d.email ? ` (${d.email})` : ""}.`,
+    "",
+    "Nati & Nico",
+  ].join("\n");
+}
 
 /**
  * El módulo de contrato, dentro de la tarjeta de cada inscripción del peregrino.
@@ -62,6 +79,7 @@ export function ContractCard({
   /** Dentro del paso a paso de la inscripción: sin marco ni título (los pone el paso). */
   enPaso?: boolean;
 }) {
+  const router = useRouter();
   const [pendiente, empezar] = useTransition();
   const [integridad, setIntegridad] = useState<string | null>(null);
   // Modo prueba: el correo de firma va a una dirección propia, con el asunto marcado, y el
@@ -83,6 +101,42 @@ export function ContractCard({
     });
 
   const bloqueado = pendientes.length > 0;
+
+  /**
+   * WhatsApp: la ventana se abre en el mismo clic (si no, el navegador la bloquea) y después
+   * se le pone la dirección. Sin celular válido, WhatsApp abre el selector de chats.
+   */
+  function porWhatsApp(contractId: string) {
+    const ventana = window.open("about:blank", "_blank");
+    empezar(async () => {
+      try {
+        const r = exigir(await compartirContratoParaFirmar(contractId, pilgrimId, "whatsapp"));
+        const numero = numeroWhatsApp(r.telefono);
+        if (ventana) ventana.location.href = `https://wa.me/${numero ?? ""}?text=${encodeURIComponent(mensajeContrato(r))}`;
+        if (!numero) {
+          toast({ title: "No tiene un celular válido en su ficha", description: "Elige su chat en WhatsApp; el mensaje ya va escrito." });
+        }
+        router.refresh();
+      } catch (e: any) {
+        ventana?.close();
+        toast({ title: "No se pudo", description: e?.message ?? String(e), variant: "destructive" });
+      }
+    });
+  }
+
+  /** Copia solo el enlace, para pegarlo donde sea. */
+  function copiarEnlace(contractId: string) {
+    const enlace = compartirContratoParaFirmar(contractId, pilgrimId, "enlace").then((r) => exigir(r).url);
+    empezar(async () => {
+      try {
+        await copiarTexto(enlace);
+        toast({ title: "Enlace copiado", description: "Pégalo donde quieras. El contrato queda como enviado." });
+        router.refresh();
+      } catch (e: any) {
+        toast({ title: "No se pudo copiar", description: e?.message ?? String(e), variant: "destructive" });
+      }
+    });
+  }
 
   return (
     <div className={enPaso ? "" : "mt-3 rounded-md border p-3"}>
@@ -160,8 +214,31 @@ export function ContractCard({
                 }
               >
                 <Send className="h-4 w-4" />{" "}
-                {modoPrueba ? "Enviar prueba" : contrato.status === "borrador" ? "Enviar a firmar" : "Reenviar"}
+                {modoPrueba ? "Enviar prueba" : contrato.status === "borrador" ? "Enviar por correo" : "Reenviar por correo"}
               </Button>
+            )}
+
+            {contrato.status !== "firmado" && contrato.status !== "anulado" && !modoPrueba && (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={pendiente}
+                  onClick={() => porWhatsApp(contrato.id)}
+                  title="Abre su chat de WhatsApp con el mensaje y el enlace para firmar"
+                >
+                  <MessageCircle className="h-4 w-4" /> WhatsApp
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={pendiente}
+                  onClick={() => copiarEnlace(contrato.id)}
+                  title="Copia el enlace para firmar y lo pega donde quieras"
+                >
+                  <Copy className="h-4 w-4" /> Copiar enlace
+                </Button>
+              </>
             )}
 
             {contrato.status === "firmado" && (
