@@ -58,7 +58,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
   let resultado: { ok: boolean; resumen: string; filas: { nombre: string; email: string | null; hara: string; ok: boolean }[] };
   try {
-    resultado = await accion.ejecutar(fila.params);
+    resultado = await accion.ejecutar(fila.params, supabase);
   } catch (e) {
     resultado = { ok: false, resumen: e instanceof Error ? e.message : "Error desconocido", filas: [] };
   }

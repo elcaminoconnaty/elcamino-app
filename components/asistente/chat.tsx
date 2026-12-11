@@ -400,8 +400,8 @@ function TarjetaAccion({ inicial }: { inicial: VistaAccion }) {
             disabled={!!enviando || a.ejecutables === 0}
             className="h-11 sm:h-9 px-4 rounded-md bg-ocre-profundo text-alba text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            <Send className="h-4 w-4" />
-            {enviando === "confirmar" ? "Enviando…" : a.boton}
+            {a.kind === "enviar_contratos" ? <Send className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+            {enviando === "confirmar" ? "Haciendo…" : a.boton}
           </button>
         </div>
       )}

@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { enviarContratosMasivo, previsualizarEnvioMasivo } from "@/lib/actions/contracts-bulk";
+import { EJECUTORES } from "@/lib/asistente/cambios";
 
 /**
  * Lo que el asistente puede HACER, no solo consultar.
@@ -15,7 +16,8 @@ import { enviarContratosMasivo, previsualizarEnvioMasivo } from "@/lib/actions/c
  * Así el modelo nunca manda un correo por su cuenta, y lo que se ejecuta es exactamente lo
  * que la persona vio, no lo que el modelo recalcule después.
  *
- * Para agregar una acción nueva: una entrada en ACCIONES y una herramienta en agente.ts.
+ * Para agregar una acción nueva: una entrada en ACCIONES (o en EJECUTORES de cambios.ts) y
+ * una herramienta en agente.ts.
  */
 
 export type FilaVista = { nombre: string; email: string | null; hara: string; ok: boolean };
@@ -35,7 +37,8 @@ export type VistaAccion = {
 type Preview = Omit<VistaAccion, "id" | "kind" | "status" | "resultado">;
 
 type Accion<P> = {
-  ejecutar(params: P): Promise<{ ok: boolean; resumen: string; filas: FilaVista[] }>;
+  /** Corre con el cliente de Supabase de quien confirma (su sesión y su RLS). */
+  ejecutar(params: P, supabase: SupabaseClient): Promise<{ ok: boolean; resumen: string; filas: FilaVista[] }>;
 };
 
 // --- Enviar / reenviar contratos a firmar ------------------------------------------------
@@ -108,6 +111,10 @@ const enviarContratos: Accion<ParamsContratos> = {
 
 export const ACCIONES: Record<string, Accion<any>> = {
   enviar_contratos: enviarContratos,
+  // Cambios de datos (peregrinos, inscripciones, pagos, proveedores, gastos): lib/asistente/cambios.ts
+  ...Object.fromEntries(
+    Object.entries(EJECUTORES).map(([kind, fn]) => [kind, { ejecutar: (params: any, supabase: SupabaseClient) => fn(supabase, params) }])
+  ),
 };
 
 /** Fila de `assistant_actions` → lo que pinta la tarjeta. */

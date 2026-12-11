@@ -5,7 +5,9 @@
  *   node --env-file=.env.local scripts/probar-asistente.mjs "¿Quién falta por firmar de abril?"
  *
  * Con CANCELAR=1, cualquier acción que proponga (p. ej. enviar contratos) se cancela al
- * final, así se prueba la propuesta sin mandar nada.
+ * final, así se prueba la propuesta sin mandar nada. Con CONFIRMAR=1 se confirman (ojo: es
+ * la base de producción; lo que se cree hay que borrarlo después).
+ * Con CONVERSACION=<id> sigue una conversación anterior (la imprime al empezar).
  *
  * Entra con la cuenta compartida de antes (no con la de Naty ni la de Nico) para que las
  * pruebas no queden a nombre de nadie en Actividad.
@@ -27,7 +29,7 @@ const t0 = Date.now();
 const res = await fetch(`${BASE}/api/asistente`, {
   method: "POST",
   headers: { cookie, "Content-Type": "application/json" },
-  body: JSON.stringify({ pregunta }),
+  body: JSON.stringify({ pregunta, conversacionId: process.env.CONVERSACION || undefined }),
 });
 console.log("HTTP", res.status);
 const dec = new TextDecoder();
@@ -57,5 +59,15 @@ if (process.env.CANCELAR === "1") {
       method: "POST", headers: { cookie, "Content-Type": "application/json" }, body: JSON.stringify({ decision: "cancelar" }),
     });
     console.log(`[cancelada] ${id} → ${r.status} ${(await r.json()).accion?.status}`);
+  }
+}
+if (process.env.CONFIRMAR === "1") {
+  for (const id of propuestas) {
+    const r = await fetch(`${BASE}/api/asistente/acciones/${id}`, {
+      method: "POST", headers: { cookie, "Content-Type": "application/json" }, body: JSON.stringify({ decision: "confirmar" }),
+    });
+    const j = await r.json();
+    console.log(`[confirmada] ${id} → ${r.status} ${j.accion?.status ?? j.error} · ${j.accion?.resultado?.resumen ?? ""}`);
+    for (const f of j.accion?.resultado?.filas ?? []) console.log(`   ${f.ok ? "✓" : "×"} ${f.nombre}: ${f.hara}`);
   }
 }
